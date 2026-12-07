@@ -1,0 +1,2 @@
+-Projet Minecraft NeoForge 1.21.1 (Java 21). Utilise uniquement l'API NeoForge 1.21.1 (DeferredRegister, DataComponentType, NeoForge.EVENT_BUS) et génère toujours les fichiers JSON (blockstates, models, recipes, lang) associés.
+-jamais push les modifications sur git, toujours faire un commit et attendre une confirmation avant

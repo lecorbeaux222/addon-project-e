@@ -2,7 +2,9 @@ package com.addon.project;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -32,7 +34,6 @@ public class OutputBlock extends BaseEntityBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-
         return new OutputBlockEntity(pos, state);
     }
 
@@ -40,12 +41,6 @@ public class OutputBlock extends BaseEntityBlock {
     protected RenderShape getRenderShape(BlockState state) {
 
         return RenderShape.MODEL;
-    }
-
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return createTickerHelper(type, addonprojecte.OUTPUT_BLOCK_ENTITY.get(), OutputBlockEntity::serverTick);
     }
 
     @Override
@@ -57,13 +52,28 @@ public class OutputBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit){
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            if (!level.isClientSide() && level.getBlockEntity(pos) instanceof OutputBlockEntity be) {
+                if (be.getOwner() == null) be.setOwner(player.getUUID());
+                if (player.getUUID().equals(be.getOwner())) {
+                    if (be.setOutputItem(stack)) {
+                        player.displayClientMessage(Component.literal("output defined to: " + stack.getHoverName().getString()), true);
+                    } else {
+                        player.displayClientMessage(Component.literal("this item doesn't have EMC"), true);
+                    }
+                }
+            }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
+    }
 
-        if (!level.isClientSide && !stack.isEmpty()
-                && level.getBlockEntity(pos) instanceof OutputBlockEntity be) {
-            be.setTarget(stack);
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof OutputBlockEntity be && player.getUUID().equals(be.getOwner())) {
+            ItemStack out = be.extractItem(0, 1, false);
+            if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out);
+            else player.displayClientMessage(Component.literal("not enought EMC"), true);
         }
-        return ItemInteractionResult.SUCCESS;
+        return  InteractionResult.sidedSuccess(level.isClientSide());
     }
 }
 
